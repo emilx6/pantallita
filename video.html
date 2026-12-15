@@ -276,7 +276,7 @@ const curTime=()=>src.kind==='video'?src.el.currentTime:(smpPlaying?Math.min(AC.
 const dur=()=>src.kind==='video'?(isFinite(src.el.duration)?src.el.duration:0):SD;
 function startSample(off){const nd=AC.createBufferSource();smpNode=nd;nd.buffer=sampleBuf;nd.loop=!exporting;nd.connect(A.inp);nd.start(0,off%SD);smpStart=AC.currentTime-off;smpPlaying=true;nd.onended=()=>{if(nd===smpNode&&smpPlaying&&!nd.loop){smpPlaying=false;smpOff=0;if(exporting)finishRec()}}}
 async function play(){await initAudio();if(!AC)return;try{await AC.resume()}catch(e){}
- if(src.kind==='video'){try{await src.el.play()}catch(e){$('msg').textContent='No se pudo reproducir: '+e.message}}else if(!smpPlaying)startSample(smpOff);ui()}
+ if(src.kind==='video'){src.el._user=true;src.el.muted=false;try{await src.el.play()}catch(e){$('msg').textContent='No se pudo reproducir: '+e.message}}else if(!smpPlaying)startSample(smpOff);ui()}
 function pause(){if(src.kind==='video')src.el.pause();else if(smpPlaying){smpOff=curTime()%SD;smpPlaying=false;try{smpNode.stop()}catch(e){}}ui()}
 function seekTo(t){if(src.kind==='video'){src.el.currentTime=t}else{if(smpPlaying){smpPlaying=false;try{smpNode.stop()}catch(e){}startSample(t)}else smpOff=t}dirty=true}
 const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
@@ -289,12 +289,20 @@ $('seek').addEventListener('input',e=>{const d=dur();if(d)seekTo(e.target.value/
 const mmss=t=>{t=Math.max(0,Math.floor(t||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(exporting){$('msg').textContent='Espera a que termine la grabación.';return}
- const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.loop=true;v.className='vsrc';v.src=URL.createObjectURL(f);document.body.appendChild(v);
+ const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.muted=true;v.setAttribute('muted','');v.preload='auto';v.loop=true;v.className='vsrc';document.body.appendChild(v);
  $('msg').textContent='Cargando video…';
- v.onloadeddata=()=>{if(v._ready)return;v._ready=true;pause();if(src.kind==='video'){src.el.pause();URL.revokeObjectURL(src.el.src);try{src.el._node&&src.el._node.disconnect()}catch(e){}src.el.remove()}
-  src={kind:'video',el:v,w:v.videoWidth,h:v.videoHeight};counter++;photoDate=new Date(f.lastModified||Date.now());hookVideo(v);$('tag').hidden=true;$('msg').textContent='';layout();dirty=true;ui()};
+ const fail=m=>{if(v._ready||v._dead)return;v._dead=true;clearTimeout(v._to);$('msg').textContent=m;try{URL.revokeObjectURL(v.src)}catch(e){}v.remove()};
+ const ready=()=>{if(v._ready||v._dead||!v.videoWidth)return;v._ready=true;clearTimeout(v._to);pause();
+  if(src.kind==='video'){src.el.pause();URL.revokeObjectURL(src.el.src);try{src.el._node&&src.el._node.disconnect()}catch(e){}src.el.remove()}
+  src={kind:'video',el:v,w:v.videoWidth,h:v.videoHeight};counter++;photoDate=new Date(f.lastModified||Date.now());hookVideo(v);$('tag').hidden=true;$('msg').textContent='';layout();dirty=true;ui();
+  // iPhone no decodifica ningún cuadro hasta reproducir: lo arrancamos en silencio y lo regresamos al inicio
+  const unmute=()=>{v.muted=false;v.removeAttribute('muted')};let pr;try{pr=v.play()}catch(e){}
+  if(pr&&pr.then)pr.then(()=>{if(!v._user){v.pause();v.currentTime=0}unmute();dirty=true}).catch(()=>{unmute();try{v.currentTime=.01}catch(e){}});else unmute()};
+ v.onloadedmetadata=ready;v.onloadeddata=()=>{ready();dirty=true};v.oncanplay=()=>{ready();dirty=true};
+ v._to=setTimeout(()=>fail('El video tardó demasiado en abrir. Prueba con uno más corto, o guárdalo en Archivos (Compartir → Guardar en Archivos) y súbelo desde ahí.'),25000);
  v.onseeked=()=>{dirty=true};v.onended=()=>{if(exporting)finishRec()};v.onplay=v.onpause=()=>ui();
- v.onerror=()=>{$('msg').textContent='No pude abrir ese video. Prueba con un MP4 o grábalo de nuevo.';v.remove()}};
+ v.onerror=()=>fail('No pude abrir ese video. Prueba con otro o grábalo de nuevo.');
+ v.src=URL.createObjectURL(f);v.load()};
 
 /* ---------------- WebGL screen ---------------- */
 const view=$('view'),vx=view.getContext('2d'),glC=document.createElement('canvas'),lowC=document.createElement('canvas'),tinyC=document.createElement('canvas');
