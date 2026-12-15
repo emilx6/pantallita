@@ -1,0 +1,28 @@
+PANTALLITA — app para iPhone (web app instalable)
+
+Esta carpeta es la app completa: fotos (index.html) y video (video.html).
+Todo se procesa en tu iPhone; ninguna foto o video se sube a internet.
+
+CÓMO INSTALARLA (gratis, con GitHub Pages, se puede hacer desde el iPhone)
+1. En Archivos, toca el .zip para descomprimirlo. Queda la carpeta "pantallita".
+2. En Safari entra a github.com y crea una cuenta gratis (o entra a la tuya).
+3. Toca "+" > "New repository". Nombre: pantallita. Déjalo en Public. "Create repository".
+4. En el repositorio nuevo toca "uploading an existing file" > "choose your files"
+   y selecciona TODOS los archivos de la carpeta pantallita (no la carpeta, los archivos).
+   Luego "Commit changes".
+5. Ve a Settings > Pages. En "Source" elige "Deploy from a branch",
+   Branch: main, carpeta: / (root). Save. Espera 1 o 2 minutos.
+6. Abre en Safari:  https://TU-USUARIO.github.io/pantallita/
+7. Toca Compartir > "Agregar a inicio". Listo: ícono propio, pantalla completa,
+   y funciona sin internet después de abrirla una vez.
+
+GUARDAR
+Al tocar "Guardar foto" o al terminar de grabar un video, toca
+"Guardar en Fotos o compartir" y elige "Guardar imagen" o "Guardar video".
+
+DESDE COMPUTADORA (alternativa)
+Entra a app.netlify.com/drop y arrastra la carpeta pantallita. Te da una dirección;
+crea la cuenta gratis que te pide para que no caduque.
+
+Nota: la dirección es pública (cualquiera con el link puede abrir la app),
+pero tus fotos nunca salen de tu teléfono.
